@@ -1,7 +1,7 @@
 """**Factory** that turns a ``ProviderConfig`` into a concrete ``LLMProvider``.
 
-Builders are registered by kind, so a new backend is one ``register`` call and
-no existing code changes (Open/Closed).
+Builders are registered by kind: the factory itself never changes when a backend
+is added, only the registration list in ``default_factory`` grows (Open/Closed).
 """
 
 from __future__ import annotations

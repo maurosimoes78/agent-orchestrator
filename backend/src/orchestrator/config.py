@@ -24,15 +24,22 @@ class Settings:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ if env is None else env
+        defaults = cls()  # the field defaults above are the single source of truth
+
+        def read(name: str, default: object) -> str:
+            return env.get(name) or str(default)
+
         dist = env.get("FRONTEND_DIST")
-        origins = env.get("CORS_ORIGINS", "http://localhost:5173")
+        origins = read("CORS_ORIGINS", ",".join(defaults.cors_origins))
         return cls(
             architect=ProviderConfig.from_env("ARCHITECT", env),
             worker=ProviderConfig.from_env("WORKER", env),
-            worker_concurrency=int(env.get("WORKER_CONCURRENCY", "2")),
-            max_attempts=int(env.get("MAX_ATTEMPTS", "2")),
-            max_tickets=int(env.get("MAX_TICKETS", "8")),
-            request_timeout_seconds=float(env.get("REQUEST_TIMEOUT_SECONDS", "120")),
+            worker_concurrency=int(read("WORKER_CONCURRENCY", defaults.worker_concurrency)),
+            max_attempts=int(read("MAX_ATTEMPTS", defaults.max_attempts)),
+            max_tickets=int(read("MAX_TICKETS", defaults.max_tickets)),
+            request_timeout_seconds=float(
+                read("REQUEST_TIMEOUT_SECONDS", defaults.request_timeout_seconds)
+            ),
             frontend_dist=Path(dist) if dist else None,
             cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
         )
