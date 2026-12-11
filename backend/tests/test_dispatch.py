@@ -92,7 +92,15 @@ async def test_dispatcher_respects_concurrency_limit() -> None:
             await asyncio.sleep(0.01)
             running -= 1
 
-    await Dispatcher(concurrency=2).run_all(SlowCommand() for _ in range(6))
+    dispatcher = Dispatcher(concurrency=2)
+    await dispatcher.run_all(SlowCommand() for _ in range(6))
+    assert peak == 2
+
+    peak = 0  # the limit holds across runs dispatched at the same time
+    await asyncio.gather(
+        dispatcher.run_all(SlowCommand() for _ in range(3)),
+        dispatcher.run_all(SlowCommand() for _ in range(3)),
+    )
     assert peak == 2
 
 
