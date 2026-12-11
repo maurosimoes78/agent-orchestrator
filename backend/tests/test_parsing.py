@@ -17,6 +17,12 @@ def test_extract_json_skips_braces_that_are_not_json() -> None:
     assert extract_json('use {curly} then {"ok": true}') == {"ok": True}
 
 
+def test_brackets_in_prose_do_not_hide_the_real_answer() -> None:
+    assert parse_review('See [1] and {"x": 1}. {"approved": true}').approved is True
+    plan = parse_plan('I made [3] tickets: {"tickets": [{"title": "A"}]}', 8)
+    assert [d.title for d in plan] == ["A"]
+
+
 def test_extract_json_without_json_raises() -> None:
     with pytest.raises(ReplyParseError):
         extract_json("no structured data here")

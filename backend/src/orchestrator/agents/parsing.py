@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -23,25 +24,36 @@ class ReviewVerdict:
     feedback: str
 
 
-def extract_json(text: str) -> Any:
-    """Decode the first JSON object or array found in ``text``.
+def extract_json(text: str, accept: Callable[[Any], bool] = lambda _: True) -> Any:
+    """Decode the first JSON object or array in ``text`` that ``accept`` approves.
 
-    Models often wrap JSON in prose or Markdown fences; everything around the
-    first decodable value is ignored.
+    Models often wrap JSON in prose or Markdown fences, and the prose itself may
+    contain brackets ("see [1]"); anything that is not the expected value is skipped.
     """
     decoder = json.JSONDecoder()
     for index, char in enumerate(text):
         if char in "{[":
             try:
                 value, _ = decoder.raw_decode(text, index)
-                return value
             except json.JSONDecodeError:
                 continue
-    raise ReplyParseError(f"no JSON found in reply: {text[:200]!r}")
+            if accept(value):
+                return value
+    raise ReplyParseError(f"no suitable JSON found in reply: {text[:200]!r}")
+
+
+def _looks_like_plan(value: Any) -> bool:
+    if isinstance(value, dict):
+        return "tickets" in value
+    return isinstance(value, list) and any(isinstance(item, dict) for item in value)
+
+
+def _looks_like_review(value: Any) -> bool:
+    return isinstance(value, dict) and "approved" in value
 
 
 def parse_plan(text: str, max_tickets: int) -> list[TicketDraft]:
-    value = extract_json(text)
+    value = extract_json(text, _looks_like_plan)
     items = value.get("tickets") if isinstance(value, dict) else value
     if not isinstance(items, list):
         raise ReplyParseError("plan must contain a list of tickets")
@@ -56,9 +68,7 @@ def parse_plan(text: str, max_tickets: int) -> list[TicketDraft]:
 
 
 def parse_review(text: str) -> ReviewVerdict:
-    value = extract_json(text)
-    if not isinstance(value, dict) or "approved" not in value:
-        raise ReplyParseError("review must be an object with an 'approved' field")
+    value = extract_json(text, _looks_like_review)
     approved = value["approved"]
     if isinstance(approved, str):
         approved = approved.strip().lower() in {"true", "yes", "approved"}
