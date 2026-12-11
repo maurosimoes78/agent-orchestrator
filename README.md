@@ -25,7 +25,8 @@ without an API key or a GPU.
   independently.
 - **Review loop**: rejected work goes back to *In progress* with the reviewer's feedback, up
   to `MAX_ATTEMPTS`; after that the ticket is marked failed instead of looping forever.
-- **Bounded concurrency** for workers, so a single local GPU is not overwhelmed.
+- **Bounded concurrency** for workers, shared by every run, so a single local GPU is not
+  overwhelmed.
 - Fully typed (`mypy --strict`, `tsc --strict`), tested with **pytest** and **vitest**, and
   checked in CI.
 
@@ -101,7 +102,7 @@ Each pattern is named in the code where it lives.
 | **State** | `domain/ticket.py` | Each lifecycle stage decides which transitions are legal. |
 | **Command** | `dispatch/commands.py` | One object per ticket's work/review loop, queued by the dispatcher. |
 | **Observer** | `events/bus.py` | Domain changes are published once; the SSE streams subscribe. |
-| **Adapter** | `api/sse.py`, `frontend/src/api/client.ts` | Sync bus callbacks → asyncio queue; browser `EventSource` behind a small interface. |
+| **Adapter** | `api/sse.py` (`QueueSubscriber`) | Turns synchronous bus callbacks into an asyncio queue the SSE generator awaits. |
 | **Facade** | `workflow/orchestrator.py` | The API sees `start`, `get` and `runs`, not the graph. |
 
 `container.py` is the backend's composition root and `main.tsx` the frontend's: they are
@@ -171,7 +172,8 @@ curl -N localhost:8000/api/runs/$RUN/events
 ## Using real models
 
 Each role reads its own variables (`ARCHITECT_*` and `WORKER_*`); see
-[`.env.example`](.env.example) for the full list.
+[`.env.example`](.env.example) for every setting, including `LOG_LEVEL` and the frontend's
+`VITE_API_BASE_URL` (only needed when the UI is served from another origin).
 
 | Provider | `*_PROVIDER` | Defaults |
 |---|---|---|
@@ -193,8 +195,10 @@ export WORKER_CONCURRENCY=1
 python -m orchestrator
 ```
 
-Model replies are parsed leniently (JSON inside prose or Markdown fences is fine). A
-provider error or an unreadable reply fails only that ticket; the rest of the run carries on.
+Model replies are parsed leniently (JSON inside prose or Markdown fences is fine). While
+working, a provider error or an unreadable reply fails only that ticket and the rest of the
+run carries on; the run then ends as *failed* with "n of m tickets failed". An unusable plan
+fails the whole run, since there is nothing to dispatch.
 
 ## API
 
@@ -230,7 +234,7 @@ frontend/
     api/         HTTP + EventSource client
     state/       board reducer
     hooks/       useRunBoard
-    components/  Board, Column cards, task form
+    components/  Board, TicketCard, TaskForm
 ```
 
 ## Development
@@ -243,7 +247,7 @@ mypy src
 pytest
 
 # frontend
-cd frontend
+cd ../frontend
 npm run typecheck
 npm test
 npm run build
