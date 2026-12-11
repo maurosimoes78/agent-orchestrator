@@ -91,7 +91,10 @@ class RunPipeline:
 
     async def _finalize(self, state: PipelineState) -> PipelineState:
         run = state["run"]
-        run.error = state.get("error")
+        failed = sum(ticket.status == "failed" for ticket in run.tickets.values())
+        run.error = state.get("error") or (
+            f"{failed} of {len(run.tickets)} tickets failed" if failed else None
+        )
         run.status = RunStatus.FAILED if run.error else RunStatus.COMPLETED
         self._notifier.run_changed(run)
         return {}

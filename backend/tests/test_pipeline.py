@@ -6,7 +6,7 @@ from orchestrator.dispatch.dispatcher import Dispatcher
 from orchestrator.domain.events import EventType
 from orchestrator.domain.run import Run, RunStatus
 from orchestrator.events.notifier import RunNotifier
-from orchestrator.providers.base import LLMProvider
+from orchestrator.providers.base import LLMProvider, ProviderError
 from orchestrator.providers.fake import FakeProvider
 from orchestrator.workflow.graph import RunPipeline
 
@@ -43,6 +43,16 @@ async def test_fake_run_is_deterministic(notifier: RunNotifier) -> None:
         return [(t.title, t.status, t.attempts) for t in run.tickets.values()]
 
     assert shape(first) == shape(second)
+
+
+async def test_failed_tickets_fail_the_run(notifier: RunNotifier) -> None:
+    plan = '{"tickets": [{"title": "A"}]}'
+    provider = ScriptedProvider(plan, ProviderError("worker offline"))
+    run = Run(id="r1", task="anything")
+    await pipeline(provider, notifier).execute(run)
+
+    assert run.status is RunStatus.FAILED
+    assert run.error == "1 of 1 tickets failed"
 
 
 async def test_planning_failure_fails_the_run(bus: RecordingBus, notifier: RunNotifier) -> None:
