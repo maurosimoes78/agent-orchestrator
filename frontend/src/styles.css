@@ -1,0 +1,202 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #172b4d;
+  --muted: #5e6c84;
+  --border: #dfe1e6;
+  --accent: #0c66e4;
+  --ok: #1f845a;
+  --warn: #b65c02;
+  --bad: #c9372c;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d2125;
+    --surface: #22272b;
+    --text: #dee4ea;
+    --muted: #9fadbc;
+    --border: #38414a;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.app__header h1 {
+  margin: 0 0 0.25rem;
+}
+
+.app__providers,
+.app__status {
+  color: var(--muted);
+}
+
+.app__error {
+  color: var(--bad);
+}
+
+.app__connection {
+  margin-left: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.app__connection--open {
+  color: var(--ok);
+}
+
+.app__connection--error {
+  color: var(--bad);
+}
+
+.task-form {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.task-form textarea {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.task-form button {
+  justify-self: start;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.task-form button:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.column {
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  min-height: 12rem;
+}
+
+.column__title {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.column__count {
+  float: right;
+}
+
+.column__cards {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  animation: card-arrive 320ms ease-out;
+}
+
+.card--review {
+  border-left-color: var(--warn);
+}
+
+.card--done {
+  border-left-color: var(--ok);
+}
+
+.card--failed {
+  border-left-color: var(--bad);
+}
+
+.card__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.card__title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.card__badge {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.card__description,
+.card__feedback {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.card__feedback {
+  font-style: italic;
+}
+
+.card__failed {
+  margin: 0.35rem 0 0;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.card__output pre {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+/* Each move re-mounts the card in its new column, which replays this. */
+@keyframes card-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}
