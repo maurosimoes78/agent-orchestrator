@@ -29,7 +29,7 @@ class Container:
     orchestrator: Orchestrator
 
     async def aclose(self) -> None:
-        await self.orchestrator.wait_idle()
+        await self.orchestrator.shutdown()
         await self.http_client.aclose()
 
 

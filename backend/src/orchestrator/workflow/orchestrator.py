@@ -31,9 +31,15 @@ class Orchestrator:
         return run
 
     async def wait_idle(self) -> None:
-        """Wait for every run started so far (used by tests and shutdown)."""
+        """Wait for every run started so far."""
         if self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
+
+    async def shutdown(self) -> None:
+        """Cancel the runs still in flight; a model call may take minutes."""
+        for task in self._tasks:
+            task.cancel()
+        await self.wait_idle()
 
     def get(self, run_id: str) -> Run | None:
         return self._registry.get(run_id)

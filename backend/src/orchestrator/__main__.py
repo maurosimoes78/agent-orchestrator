@@ -19,6 +19,8 @@ def main() -> None:
         app,
         host=os.environ.get("HOST", "127.0.0.1"),
         port=int(os.environ.get("PORT", "8000")),
+        # Open event streams only end with their run; do not wait for that on exit.
+        timeout_graceful_shutdown=3,
     )
 
 
