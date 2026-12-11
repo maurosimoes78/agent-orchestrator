@@ -33,7 +33,7 @@ function upsertTicket(state: BoardState, ticket: Ticket): BoardState {
 }
 
 function applyEvent(state: BoardState, event: StreamEvent): BoardState {
-  if (state.run && event.run_id !== state.run.id && event.type !== 'run.snapshot') {
+  if (state.run && event.run_id !== state.run.id) {
     return state;
   }
   switch (event.type) {

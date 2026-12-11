@@ -4,13 +4,12 @@ import type { OrchestratorApi } from './api/client';
 import { Board } from './components/Board';
 import { TaskForm } from './components/TaskForm';
 import { useRunBoard } from './hooks/useRunBoard';
-import { isTerminal, type ProviderInfo } from './types';
+import type { ProviderInfo } from './types';
 
 export function App({ api }: { api: OrchestratorApi }) {
-  const { state, columns, error, startRun } = useRunBoard(api);
+  const { state, columns, error, busy, startRun } = useRunBoard(api);
   const [providers, setProviders] = useState<ProviderInfo | null>(null);
   const run = state.run;
-  const busy = run !== null && !isTerminal(run.status);
 
   useEffect(() => {
     api.getConfig().then(setProviders, () => setProviders(null));

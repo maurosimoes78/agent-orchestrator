@@ -21,7 +21,8 @@ function fakeApi() {
     }),
   };
   const emit = (event: StreamEvent) => act(() => handlers?.onEvent(event));
-  return { api, emit };
+  const lose = () => act(() => handlers?.onClosed?.());
+  return { api, emit, lose };
 }
 
 const column = (name: string) => screen.getByRole('region', { name });
@@ -63,6 +64,20 @@ describe('App', () => {
     expect(within(done).getByText('2/2')).toBeInTheDocument();
     expect(screen.getByTestId('run-status')).toHaveTextContent('completed');
     expect(screen.getByRole('button', { name: 'Plan & dispatch' })).toBeEnabled();
+  });
+
+  it('re-enables the form when the stream is lost mid-run', async () => {
+    const { api, emit, lose } = fakeApi();
+    render(<App api={api} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan & dispatch' }));
+    });
+    emit(ticketEvent(ticket({ status: 'in_progress', column: 'in_progress', attempts: 1 })));
+    expect(screen.getByRole('button', { name: 'Running…' })).toBeDisabled();
+
+    lose();
+    expect(screen.getByRole('button', { name: 'Plan & dispatch' })).toBeEnabled();
+    expect(screen.getByTestId('run-status')).toHaveTextContent('stream closed');
   });
 
   it('reports a failed request', async () => {

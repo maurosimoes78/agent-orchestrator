@@ -40,6 +40,11 @@ describe('boardReducer', () => {
       event: ticketEvent(ticket({ id: 'x' }), 'other'),
     });
     expect(next).toBe(state);
+    const stale = boardReducer(state, {
+      kind: 'event',
+      event: { type: 'run.snapshot', run_id: 'other', data: run({ id: 'other' }) },
+    });
+    expect(stale).toBe(state);
   });
 
   it('updates run status and connection, and resets', () => {
