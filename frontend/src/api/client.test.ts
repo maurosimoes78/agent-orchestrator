@@ -6,6 +6,7 @@ class FakeEventSource implements EventSourceLike {
   onopen: EventSourceLike['onopen'] = null;
   onmessage: EventSourceLike['onmessage'] = null;
   onerror: EventSourceLike['onerror'] = null;
+  readyState = 1;
   closed = false;
 
   constructor(readonly url: string) {}
@@ -66,6 +67,22 @@ describe('HttpOrchestratorApi', () => {
     });
     expect(received).toHaveLength(2);
     expect(source.closed).toBe(true);
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes when the browser gives up reconnecting', () => {
+    const { api, sources } = setup();
+    const onError = vi.fn();
+    const onClosed = vi.fn();
+    api.subscribe('r1', { onEvent: () => undefined, onError, onClosed });
+    const source = sources[0];
+
+    source.onerror?.(new Event('error'));
+    expect(onClosed).not.toHaveBeenCalled();
+
+    source.readyState = 2;
+    source.onerror?.(new Event('error'));
+    expect(onError).toHaveBeenCalledTimes(2);
     expect(onClosed).toHaveBeenCalledTimes(1);
   });
 

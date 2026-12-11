@@ -1,7 +1,14 @@
 import { isTerminal, type ProviderInfo, type Run, type StreamEvent } from '../types';
 
-/** The subset of the browser EventSource the client relies on (Adapter seam for tests). */
+/** EventSource.CLOSED: the browser gave up and will not reconnect. */
+const STREAM_CLOSED = 2;
+
+/**
+ * The narrow part of the browser EventSource the client uses (Interface
+ * Segregation); tests inject a fake through the factory below.
+ */
 export interface EventSourceLike {
+  readonly readyState: number;
   onopen: ((ev: Event) => unknown) | null;
   onmessage: ((ev: MessageEvent) => unknown) | null;
   onerror: ((ev: Event) => unknown) | null;
@@ -54,7 +61,12 @@ export class HttpOrchestratorApi implements OrchestratorApi {
       }
     };
     source.onopen = () => handlers.onOpen?.();
-    source.onerror = () => handlers.onError?.();
+    source.onerror = () => {
+      handlers.onError?.();
+      // Transient errors are retried by the browser; a 404 or a refused
+      // connection is final, and the board must not wait for it forever.
+      if (source.readyState === STREAM_CLOSED) close();
+    };
     source.onmessage = (message) => {
       const event = JSON.parse(String(message.data)) as StreamEvent;
       handlers.onEvent(event);
